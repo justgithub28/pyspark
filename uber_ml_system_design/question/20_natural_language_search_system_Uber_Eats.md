@@ -1,0 +1,1 @@
+Design a natural language search system for Uber Eats — allow users to search using conversational queries like "something spicy and cheap under 30 minutes" and return ranked restaurant/dish results.

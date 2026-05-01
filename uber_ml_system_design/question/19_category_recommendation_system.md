@@ -1,0 +1,1 @@
+Design a cuisine / category recommendation system — personalize the category tiles (e.g., "Indian", "Burgers", "Healthy") shown to each user on the home screen.

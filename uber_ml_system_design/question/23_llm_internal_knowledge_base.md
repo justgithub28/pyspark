@@ -1,0 +1,1 @@
+Design an LLM-powered internal knowledge base assistant for Uber engineers — allow engineers to query internal documentation, runbooks, incident reports, and architecture docs in natural language using RAG.

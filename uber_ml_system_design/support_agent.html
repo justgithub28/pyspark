@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Uber ML Interview Prep — LLM Chatbot Design</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f11;
+    --bg2: #16181c;
+    --bg3: #1e2026;
+    --border: #2a2d35;
+    --accent: #e8d5a3;
+    --accent2: #7eb8f7;
+    --accent3: #9de8c4;
+    --accent4: #f5a97f;
+    --accent5: #c4a8f5;
+    --text: #e8e9ec;
+    --muted: #8b8fa8;
+    --tag-hard: #f5a97f;
+    --tag-core: #7eb8f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* HEADER */
+  .header {
+    padding: 3rem 2rem 2rem;
+    max-width: 1100px;
+    margin: 0 auto;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+  .header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.6rem;
+    line-height: 1.15;
+    color: var(--text);
+    max-width: 700px;
+    margin-bottom: 1rem;
+  }
+  .header h1 em { color: var(--accent); font-style: italic; }
+  .header-sub {
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 600px;
+  }
+  .header-meta {
+    display: flex;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .meta-pill {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .meta-pill b { color: var(--accent); }
+
+  /* LAYOUT */
+  .main {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    max-width: 1100px;
+    margin: 0 auto;
+    gap: 0;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 2rem 1rem 2rem 2rem;
+    border-right: 1px solid var(--border);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .sidebar-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13px;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+    text-decoration: none;
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: var(--bg3); color: var(--accent); }
+  .nav-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+  .nav-item.active .nav-dot { background: var(--accent); }
+
+  /* CONTENT */
+  .content {
+    padding: 2rem 2.5rem;
+    max-width: 800px;
+  }
+
+  .category-block {
+    margin-bottom: 4rem;
+    scroll-margin-top: 2rem;
+  }
+  .cat-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .cat-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    width: 24px;
+  }
+  .cat-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem;
+    color: var(--text);
+  }
+  .cat-count {
+    margin-left: auto;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--bg3);
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+
+  .subsection { margin-bottom: 2.5rem; }
+  .sub-title {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent5);
+    margin-bottom: 1rem;
+  }
+
+  .qa-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .qa-card:hover { border-color: #3d4250; }
+  .qa-card.open { border-color: #3d4250; }
+
+  .qa-question {
+    padding: 14px 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    user-select: none;
+  }
+  .qa-q-text {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .qa-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .tag {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+  }
+  .tag-hard { background: rgba(245,169,127,0.12); color: var(--tag-hard); border: 1px solid rgba(245,169,127,0.25); }
+  .tag-core { background: rgba(126,184,247,0.10); color: var(--tag-core); border: 1px solid rgba(126,184,247,0.2); }
+  .chevron {
+    width: 16px; height: 16px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted);
+    transition: transform 0.2s;
+    font-size: 10px;
+  }
+  .qa-card.open .chevron { transform: rotate(180deg); }
+
+  .qa-answer {
+    display: none;
+    padding: 0 16px 16px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .qa-card.open .qa-answer { display: block; }
+
+  .answer-body {
+    padding-top: 14px;
+    font-size: 14px;
+    line-height: 1.75;
+    color: #c8cad4;
+  }
+  .answer-body h4 {
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent3);
+    margin: 1.25rem 0 0.5rem;
+  }
+  .answer-body h4:first-child { margin-top: 0; }
+  .answer-body p { margin-bottom: 0.75rem; }
+  .answer-body ul { padding-left: 1.25rem; margin-bottom: 0.75rem; }
+  .answer-body ul li { margin-bottom: 4px; }
+  .answer-body code {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--accent2);
+  }
+  .answer-body .highlight {
+    background: rgba(232,213,163,0.07);
+    border-left: 2px solid var(--accent);
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    margin: 1rem 0;
+    color: var(--text);
+    font-size: 13px;
+  }
+  .answer-body .tradeoff {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 1rem 0;
+  }
+  .tradeoff-col {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .tradeoff-col .tc-label {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .tc-pro .tc-label { color: var(--accent3); }
+  .tc-con .tc-label { color: var(--accent4); }
+
+  /* PROGRESS BAR */
+  .progress-fixed {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 12px;
+    color: var(--muted);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .prog-bar-outer {
+    width: 80px;
+    height: 4px;
+    background: var(--bg3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .prog-bar-fill {
+    height: 100%;
+    background: var(--accent3);
+    border-radius: 2px;
+    transition: width 0.3s;
+    width: 0%;
+  }
+
+  @media (max-width: 768px) {
+    .main { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .header h1 { font-size: 1.8rem; }
+    .content { padding: 1.5rem; }
+    .answer-body .tradeoff { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-label">Uber ML System Design · Interview Prep Guide</div>
+  <h1>LLM-Powered <em>Support Chatbot</em><br>— All Questions Answered</h1>
+  <div class="header-sub">Complete answers to every question across 9 categories. Click any question to reveal the answer. Track your progress below.</div>
+  <div class="header-meta">
+    <div class="meta-pill"><b>9</b> categories</div>
+    <div class="meta-pill"><b>70+</b> questions answered</div>
+    <div class="meta-pill"><b>Rider/Driver</b> support chatbot design</div>
+  </div>
+</div>
+
+<div class="main">
+  <nav class="sidebar">
+    <div class="sidebar-title">Categories</div>
+    <a class="nav-item active" href="#cat-1"><span class="nav-dot"></span>Problem Scoping</a>
+    <a class="nav-item" href="#cat-2"><span class="nav-dot"></span>LLM Architecture</a>
+    <a class="nav-item" href="#cat-3"><span class="nav-dot"></span>Data & Features</a>
+    <a class="nav-item" href="#cat-4"><span class="nav-dot"></span>System Design</a>
+    <a class="nav-item" href="#cat-5"><span class="nav-dot"></span>Escalation Design</a>
+    <a class="nav-item" href="#cat-6"><span class="nav-dot"></span>Evaluation & Monitoring</a>
+    <a class="nav-item" href="#cat-7"><span class="nav-dot"></span>Deployment & MLOps</a>
+    <a class="nav-item" href="#cat-8"><span class="nav-dot"></span>Trade-offs</a>
+    <a class="nav-item" href="#cat-9"><span class="nav-dot"></span>Domain-Specific</a>
+  </nav>
+
+  <div class="content">
+
+    <!-- CAT 1: PROBLEM SCOPING -->
+    <div class="category-block" id="cat-1">
+      <div class="cat-header">
+        <span class="cat-num">01</span>
+        <span class="cat-title">Problem Scoping</span>
+        <span class="cat-count">7 Q</span>
+      </div>
+      <div class="subsection">
+        <div class="sub-title">Clarifying questions to ask the interviewer</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">What's the primary goal — reduce support volume, improve CSAT, or cut cost per resolution?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>This is the most important question because it determines your entire success metric and design philosophy. Each goal leads to different design choices:</p>
+            <ul>
+              <li><b>Reduce support volume</b>: Optimise for deflection rate — the bot must resolve more tickets before they become human tickets. Accept higher latency if needed.</li>
+              <li><b>Improve CSAT</b>: Optimise for resolution quality and empathy. You'd invest heavily in tone calibration, avoid frustrating loops, and escalate earlier rather than later.</li>
+              <li><b>Cut cost per resolution</b>: Optimise for automation rate and throughput. You'd use cheaper/smaller models where possible and only route expensive LLM calls when necessary.</li>
+            </ul>
+            <div class="highlight">In practice, answer this as: "I'll assume our primary goal is to reduce support volume while maintaining a CSAT floor of at least 80%. This lets us optimise for deflection but with guardrails on quality."</div>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">What is the expected QPS at peak — e.g., during a surge event?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Understanding peak QPS drives infrastructure decisions. Uber handles millions of trips daily. During a surge (New Year's Eve, major event), support volume can spike 10–20x. Assume:</p>
+            <ul>
+              <li>Baseline: ~5,000 support interactions/hour globally</li>
+              <li>Peak surge: ~50,000–100,000/hour</li>
+              <li>This translates to ~15–30 QPS sustained at peak</li>
+            </ul>
+            <p>This matters for deciding between a managed LLM API (elastic, expensive at scale) vs self-hosted inference (fixed cost, needs capacity planning). At 30 QPS with ~2s LLM latency, you need at minimum 60 concurrent in-flight requests — meaning your serving infrastructure needs to handle that without queuing.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Which markets / languages does this need to support on day one vs. later?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>This is a critical scoping question. Multilingual support fundamentally changes your architecture:</p>
+            <ul>
+              <li><b>Day 1</b>: English-only (US, UK, Australia) — simplest. Single LLM, single RAG corpus.</li>
+              <li><b>Phase 2</b>: Spanish, Portuguese (Brazil), French, Hindi — moderate effort. Most frontier LLMs handle these well, but your knowledge base and policy docs need translation pipelines.</li>
+              <li><b>Phase 3</b>: Arabic, Swahili, Thai — harder. Fewer training examples, right-to-left UI, cultural nuances in how refunds are communicated.</li>
+            </ul>
+            <p>For multilingual: consider language detection as the first step, then either (a) translate user input to English → process → translate back, or (b) use a natively multilingual LLM with language-specific system prompts. Option (a) is simpler and debuggable; option (b) has better nuance but harder to evaluate.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Are drivers and riders served by the same bot or separate flows?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>This should be <b>separate flows with shared infrastructure</b>. The reason: drivers and riders have completely different issue profiles, mental models, and high-stakes concerns:</p>
+            <ul>
+              <li><b>Riders</b>: Fare disputes, safety concerns, item left in car, driver behaviour complaints, promo code issues</li>
+              <li><b>Drivers/Partners</b>: Earnings disputes, deactivation appeals, vehicle/insurance issues, trip cancellation unfair ratings</li>
+            </ul>
+            <p>Recommended architecture: A single orchestration layer that first identifies the user type (rider vs. driver), then routes to a persona-specific system prompt, RAG index, and policy set. Shared components: session management, escalation engine, intent classifier base model. Separate: system prompts, knowledge bases, escalation thresholds (driver issues are often higher stakes financially).</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">What's the acceptable latency SLA for a chatbot response?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>The latency budget drives almost every technical choice. Typical SLAs for support chatbots:</p>
+            <ul>
+              <li><b>P50 target</b>: &lt;1.5s end-to-end (user sends message → response appears)</li>
+              <li><b>P95 target</b>: &lt;4s</li>
+              <li><b>P99 target</b>: &lt;8s (fallback to streaming partial text)</li>
+            </ul>
+            <p>Given a 1.5s P50 budget, your allocation might be: 50ms intent classification, 100ms RAG retrieval + reranking, 100ms context fetch from backend (trip data), 1000ms LLM generation (streaming), 250ms buffer for network/serialisation.</p>
+            <p>This means GPT-4 class models (~1–3s TTFT without streaming) are borderline. You'd use streaming to give the perception of faster response while generation completes.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Is there an existing knowledge base / FAQ corpus we can leverage?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>This determines your RAG bootstrapping strategy. At Uber, likely sources include:</p>
+            <ul>
+              <li>Existing help.uber.com articles (structured, authoritative)</li>
+              <li>Internal policy documentation (refund thresholds, cancellation rules)</li>
+              <li>Historical human agent chat transcripts (noisy but rich)</li>
+              <li>Resolved ticket summaries (compact, outcome-labelled)</li>
+            </ul>
+            <p>Day 1 approach: ingest help centre articles into your RAG vector store — these are clean and already user-facing. For policies: structure them as JSON-formatted rules (e.g., <code>{"policy": "surge_refund", "threshold_usd": 5, "auto_approve": true}</code>) so the LLM can cite them precisely rather than paraphrasing. Historical transcripts are gold for fine-tuning but require heavy PII scrubbing first.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">What does the current human agent workflow look like — what tools do they use?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Understanding the current workflow reveals what the bot needs to replicate and what APIs it must call. A typical Uber agent workflow:</p>
+            <ul>
+              <li>Open ticket in Zendesk/Salesforce, see user's trip history</li>
+              <li>Look up trip details in internal dashboard (fare breakdown, GPS trace, driver rating)</li>
+              <li>Check policy guide for whether refund is approved</li>
+              <li>Issue refund via internal billing tool (up to a certain amount, escalate above)</li>
+              <li>Log resolution and close ticket</li>
+            </ul>
+            <p>The bot must replicate steps 1–4 via API calls. The key insight: agents follow decision trees for ~70% of cases. These are perfect for deterministic rule-based routing. The LLM adds value in the other 30% where nuanced judgment is needed. Identify those agent tools and build LLM function-calling wrappers around them.</p>
+          </div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAT 2: LLM ARCHITECTURE -->
+    <div class="category-block" id="cat-2">
+      <div class="cat-header">
+        <span class="cat-num">02</span>
+        <span class="cat-title">LLM Architecture</span>
+        <span class="cat-count">10 Q</span>
+      </div>
+
+      <div class="subsection">
+        <div class="sub-title">Model selection & design</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Would you use a proprietary LLM (GPT-4, Claude) or fine-tune an open-source model? What are the trade-offs?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <div class="tradeoff">
+              <div class="tradeoff-col tc-pro">
+                <div class="tc-label">Proprietary API (GPT-4/Claude)</div>
+                <ul><li>Zero infra overhead, elastic scaling</li><li>Best out-of-box instruction following</li><li>Rapid iteration (prompt changes in minutes)</li><li>Good for early-stage / prototyping</li></ul>
+              </div>
+              <div class="tradeoff-col tc-con">
+                <div class="tc-label">Fine-tuned Open-Source (Llama/Mistral)</div>
+                <ul><li>Data privacy — PII stays on-prem</li><li>Lower cost at scale (&gt;1M calls/day)</li><li>Domain-specific accuracy gains with fine-tuning</li><li>Higher initial investment in infra + training</li></ul>
+              </div>
+            </div>
+            <div class="highlight">Recommended approach for Uber: Start with a proprietary API (Claude Sonnet or GPT-4o) for the first 3–6 months to validate the product. Once call volume crosses ~500K/day and PII data governance is established, migrate to a fine-tuned Llama-3-70B or Mistral on internal GPU clusters. Use the proprietary API as a quality benchmark.</div>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Single general-purpose LLM vs. multiple specialized smaller models — when would you choose each?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p><b>Single LLM</b> is simpler to maintain and works well when intents overlap or require nuanced multi-step reasoning. Good for Uber's case initially.</p>
+            <p><b>Mixture of specialists</b> makes sense when you can cleanly separate domains and latency/cost per domain is important. For example:</p>
+            <ul>
+              <li>A tiny 7B model for FAQ lookup (high volume, low complexity)</li>
+              <li>A mid-size 13B model for fare dispute reasoning</li>
+              <li>A large 70B model for escalation decisions and safety incidents</li>
+            </ul>
+            <p>A router model (lightweight intent classifier) decides which specialist handles the request. The trade-off is increased system complexity, more evaluation surfaces, and cold-start latency for each model. At Uber scale (~70% of queries are simple FAQ deflections), a hybrid approach saves significant cost.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">RAG vs. fine-tuning — when would you choose each?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <h4>Use RAG when:</h4>
+            <ul>
+              <li>Knowledge changes frequently (Uber updates refund policies, promo terms)</li>
+              <li>You need to cite sources or show the user where the policy comes from</li>
+              <li>You want to add knowledge without retraining (low latency updates)</li>
+              <li>The LLM's base capabilities are already good — you just need to inject context</li>
+            </ul>
+            <h4>Use fine-tuning when:</h4>
+            <ul>
+              <li>You want to change how the model responds (tone, format, persona)</li>
+              <li>You have thousands of labelled examples of ideal agent responses</li>
+              <li>You need the model to reliably follow domain-specific output schemas</li>
+              <li>Reducing inference costs by distilling a large model into a smaller one</li>
+            </ul>
+            <div class="highlight">For Uber chatbot: Use RAG for policy/FAQ knowledge, fine-tune for tone (empathetic Uber voice), output format (structured JSON actions), and rejection behaviour (saying no gracefully to out-of-policy refunds).</div>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you design the system prompt and conversation history for a trip dispute?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>A well-designed system prompt has 4 layers:</p>
+            <ul>
+              <li><b>Persona</b>: "You are Uber's support assistant. Be empathetic, concise, and professional. Never make promises you can't keep."</li>
+              <li><b>Context injection</b>: "User: [name]. Trip ID: [id]. Date: [date]. Route: [origin→dest]. Fare charged: $[x]. Driver rating given: [y]. Account status: [active/flagged]."</li>
+              <li><b>Policy constraints</b>: "You may issue refunds up to $[threshold] autonomously. Above this amount, escalate. Never reveal internal fraud scores. Do not discuss competitor pricing."</li>
+              <li><b>Retrieved knowledge</b>: Top-3 relevant policy chunks from RAG, formatted as: "Relevant policy: [chunk text]"</li>
+            </ul>
+            <p>Conversation history: Include last 5–7 turns (token budget permitting). Summarise older turns using a summarisation call if conversation exceeds context limit. Never truncate from the middle — always keep the system prompt and most recent turns intact.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you prevent hallucination — e.g., the bot inventing a refund policy that doesn't exist?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>This is a multi-layer problem — no single fix works. Use defence in depth:</p>
+            <ul>
+              <li><b>Grounding via RAG</b>: Always retrieve relevant policy before the LLM responds. Instruct it to "answer only from the provided policies. If you cannot find the answer, say so."</li>
+              <li><b>Structured output enforcement</b>: For actions (refund decisions), force the LLM to output a JSON object with a <code>policy_citation</code> field. If no citation → don't execute the action.</li>
+              <li><b>Post-generation validation</b>: Run a separate lightweight classifier that checks if the LLM's response contradicts any known policy. Flag if it does.</li>
+              <li><b>Action sandboxing</b>: The LLM never directly calls the refund API. It proposes an action: <code>{"action": "issue_refund", "amount": 5.50}</code>. A rule-based engine validates this against the policy database before executing.</li>
+              <li><b>Human review loop</b>: Any response containing specific dollar amounts, policy citations, or account actions above a threshold is logged for spot-check review.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you handle context window limits in a long multi-turn conversation?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Context window management is a classic production LLM problem. Strategy:</p>
+            <ul>
+              <li><b>Rolling window</b>: Always keep system prompt + last N turns. Drop oldest turns first. Simple but loses early context.</li>
+              <li><b>Progressive summarisation</b>: When conversation exceeds a threshold (e.g., 3000 tokens), call a summarisation LLM on the oldest half of the conversation. Inject the summary as a single "conversation summary" message. More expensive but preserves context.</li>
+              <li><b>Structured memory</b>: Extract key entities from the conversation (disputed amount: $12.50, trip date: Jan 5) into a structured object. Include this object in every prompt. Lightweight and predictable.</li>
+            </ul>
+            <div class="highlight">Recommended: Structured memory extraction + rolling window for recent turns. The structured memory ensures the LLM never forgets what the user is disputing, even if older turns are dropped.</div>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Should the LLM have direct tool-calling capability to fetch trip data or issue refunds?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Tool-calling (function calling) is powerful but needs careful scoping. Two-tier architecture:</p>
+            <ul>
+              <li><b>Tier 1 — Read tools (LLM can call directly)</b>: Fetch trip details, get user account status, look up payment history, search knowledge base. Low risk, high utility.</li>
+              <li><b>Tier 2 — Write tools (LLM proposes, rule engine executes)</b>: Issue refund, flag account, update preferences, create escalation ticket. The LLM outputs a structured proposal; a separate validation layer checks policy compliance before executing.</li>
+            </ul>
+            <p>This separation is important for auditability — every action has a verifiable chain: LLM proposed → policy validated → executed → logged. It also limits blast radius: a prompt injection attack can at most get the LLM to propose a fraudulent refund, but it won't execute because the validation layer rejects it.</p>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="sub-title">Intent & routing</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How would you classify incoming messages into intents? Rule-based vs. ML vs. LLM?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Three-tier approach, applied in order of cost:</p>
+            <ul>
+              <li><b>Exact match / rule-based (Tier 1)</b>: Handle obvious cases cheaply. E.g., message contains "refund" + dollar amount → likely fare dispute. Fast, zero latency, handles 30–40% of cases.</li>
+              <li><b>Small fine-tuned classifier (Tier 2)</b>: A BERT/DistilBERT model fine-tuned on historical labelled intents. ~20ms latency. Handles 40–50% more cases. Categories: fare_dispute, account_issue, lost_item, safety_concern, general_faq, complaint_driver, complaint_rider.</li>
+              <li><b>LLM intent parsing (Tier 3)</b>: For ambiguous, multi-intent, or novel cases. Ask the LLM: "Classify this message into one or more of [intent list]. Output JSON." Used for remaining ~15–20% of traffic.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you handle ambiguous or multi-intent messages — e.g., "I was charged twice and my account is locked"?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Multi-intent messages require decomposition before routing. Steps:</p>
+            <ul>
+              <li><b>Decompose</b>: LLM extracts sub-intents: <code>[fare_duplicate_charge, account_locked]</code></li>
+              <li><b>Prioritise</b>: Use a priority ordering. Account access issues always take precedence (user can't resolve the other issue without account access).</li>
+              <li><b>Sequential resolution</b>: Address the highest priority issue first. After resolution, prompt: "I've unlocked your account. Now let me look into that duplicate charge."</li>
+              <li><b>Track resolution state</b>: Store which sub-intents are resolved/pending in the conversation state object.</li>
+            </ul>
+            <p>Don't try to resolve multiple issues in one LLM call — it leads to confused, incomplete responses. One focused resolution per turn is significantly better for CSAT.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Would you use a dedicated NER model to extract trip IDs, amounts, and dates, or rely on the LLM entirely?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>For structured entity extraction, a dedicated NER model is more reliable and cheaper than the LLM. Entities to extract: trip IDs, dollar amounts, dates/times, promo codes, driver/rider names.</p>
+            <p>Use a lightweight fine-tuned NER (spaCy or a small transformer) that runs in &lt;10ms. This extracts structured entities deterministically. Then inject these into the LLM prompt as structured context: <code>Extracted entities: {trip_id: "abc123", disputed_amount: "$8.50", date: "2024-01-15"}</code>. The LLM uses these for reasoning, not extraction — much more reliable. Reserve the LLM for cases where entities are implicit or require inference ("the ride I took to the airport last week").</p>
+          </div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAT 3: DATA & FEATURES -->
+    <div class="category-block" id="cat-3">
+      <div class="cat-header">
+        <span class="cat-num">03</span>
+        <span class="cat-title">Data & Features</span>
+        <span class="cat-count">9 Q</span>
+      </div>
+
+      <div class="subsection">
+        <div class="sub-title">Training & knowledge data</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">What data would you need to train or fine-tune the chatbot? Where does it come from at Uber?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Historical support chat transcripts</b>: Millions of raw agent-user conversations. Must be PII-scrubbed. Used for fine-tuning response style and learning common resolution patterns.</li>
+              <li><b>Resolved ticket outcomes</b>: Was refund issued? Was it escalated? Final CSAT score. Gives you reward signal for reinforcement learning from human feedback (RLHF) or DPO.</li>
+              <li><b>Policy documents</b>: Refund rules, cancellation policies, driver deactivation criteria. Convert to structured JSON + embeddings for RAG.</li>
+              <li><b>Trip data</b>: GPS traces, fare breakdowns, driver rating history. Used as real-time context injection, not for training.</li>
+              <li><b>Agent feedback</b>: When agents correct bot suggestions, those corrections are gold-standard training examples. Build a feedback pipeline from day one.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you handle class imbalance — rare issues like account bans vs. common ones like fare disputes?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Class imbalance is a real problem — fare disputes may be 60% of tickets, while safety incidents are 0.1%. Techniques:</p>
+            <ul>
+              <li><b>Oversampling rare classes</b>: Use SMOTE or simple duplication for rare intent training examples.</li>
+              <li><b>Synthetic data generation</b>: Use an LLM to generate synthetic examples of rare scenarios (deactivation appeals, safety incidents). Have domain experts validate them.</li>
+              <li><b>Cost-sensitive learning</b>: Weight the loss function higher for misclassifying safety incidents vs. fare disputes. Missing a safety incident is catastrophically worse than miscategorising a fare dispute.</li>
+              <li><b>Separate high-stakes classifiers</b>: For safety incidents, train a dedicated binary classifier that runs in parallel on every message, regardless of the primary intent classification.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">What embedding model would you use for semantic search in the RAG layer? How do you evaluate retrieval quality?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <h4>Embedding model choices</h4>
+            <ul>
+              <li><b>OpenAI text-embedding-3-large</b>: High quality, managed, easy. Best for early stage.</li>
+              <li><b>E5-large or BGE-large</b>: Open source, strong performance on asymmetric retrieval (short query vs. long document — exactly our use case). Self-hostable.</li>
+              <li><b>Domain fine-tuned embeddings</b>: Fine-tune on (query, relevant policy chunk) pairs from historical data. Best long-term quality but requires labelled data.</li>
+            </ul>
+            <h4>Evaluating retrieval quality</h4>
+            <ul>
+              <li><b>Recall@K</b>: For a set of test queries with known relevant documents, what fraction of relevant docs appear in top-K retrieved? Target Recall@3 > 85%.</li>
+              <li><b>MRR (Mean Reciprocal Rank)</b>: Where does the first relevant result appear?</li>
+              <li><b>Human evaluation</b>: Sample 200 queries, have domain experts rate whether retrieved chunks were relevant to the query.</li>
+              <li><b>End-to-end proxy</b>: Does adding retrieval improve downstream answer accuracy? Compare RAG vs. no-RAG on held-out QA pairs.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you handle policy updates — e.g., Uber changes its cancellation fee policy?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>This is where RAG shines over fine-tuning. Policy update pipeline:</p>
+            <ul>
+              <li>Policy team updates document in the policy CMS</li>
+              <li>A webhook triggers a re-indexing job: re-chunk the document, re-embed, update the vector store</li>
+              <li>Old chunks are versioned (not deleted) for audit purposes</li>
+              <li>A/B test the updated policy response on 5% traffic before full rollout</li>
+              <li>Monitor for anomalous refund rates (a policy update might accidentally make the bot too generous)</li>
+            </ul>
+            <p>Important: Policy documents should have explicit version numbers and effective dates. The retrieval query should optionally filter by <code>effective_date &lt;= today</code> to avoid serving outdated policies.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you source labeled training data for intent classification from raw historical chat logs?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>A practical labelling pipeline for Uber's scale:</p>
+            <ul>
+              <li><b>Weak supervision bootstrap</b>: Write labelling functions (regex patterns, keyword lists) to generate noisy labels at scale using Snorkel or similar. Gets you 80% accuracy labels on millions of examples cheaply.</li>
+              <li><b>Active learning</b>: Train an initial classifier on weak labels. Use uncertainty sampling to surface the most ambiguous examples for human review. Humans label the hard cases, model learns from those.</li>
+              <li><b>LLM-assisted labelling</b>: Use GPT-4 to classify a large batch at $0.01/example. Human experts validate a sample (10%) to measure LLM label accuracy. If >90% agreement, use at scale.</li>
+              <li><b>Crowdsourcing with gold standards</b>: Use internal agent teams to label a gold-standard set of 2000 examples. Use these to quality-check crowd labellers.</li>
+            </ul>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="sub-title">Real-time context injection</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">What structured data from Uber's backend would you inject into the LLM prompt?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Carefully selected context — too much wastes tokens and dilutes the LLM's attention. Tier by relevance:</p>
+            <ul>
+              <li><b>Always include</b>: User name, account age, account status (active/suspended), language preference</li>
+              <li><b>Include for fare/trip issues</b>: Trip ID, origin/destination, fare breakdown (base fare, surge multiplier, fees), trip duration, payment method used, refund history (last 90 days)</li>
+              <li><b>Include for driver-related complaints</b>: Driver name (masked), driver rating, number of previous complaints against this driver</li>
+              <li><b>Include for account issues</b>: Last 3 login events, payment methods on file, promo usage history</li>
+              <li><b>Never include</b>: Full card numbers, SSN, driver's home address, internal fraud scores, other users' data</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you design the data pipeline to fetch and format user context in under 100ms?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>100ms for context fetch requires parallelisation and caching:</p>
+            <ul>
+              <li><b>Parallel API calls</b>: Fire user profile, recent trips, and payment history fetches simultaneously using async/await. Don't chain them sequentially.</li>
+              <li><b>Context cache</b>: Cache user context in Redis with a 5-minute TTL. On repeat messages in the same session, serve from cache. Cache key: <code>user_id + session_id</code>.</li>
+              <li><b>Pre-fetching</b>: When a user opens the support chat, immediately start fetching their context in the background before they send their first message. By the time they type, context is ready.</li>
+              <li><b>Context service</b>: Build a dedicated "context aggregation service" that knows how to fetch + format context for the LLM. This service can be independently optimised and cached. Other teams (voice support, email support) can also use it.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you prevent sensitive PII from entering the LLM prompt?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>PII in LLM prompts is a data governance and compliance risk (GDPR, CCPA). Multi-layer approach:</p>
+            <ul>
+              <li><b>Field-level allowlist</b>: The context aggregation service has an explicit allowlist of fields that can be sent to the LLM. Everything else is stripped, regardless of what the upstream API returns.</li>
+              <li><b>Tokenisation/masking</b>: Replace sensitive values with tokens. "Card ending in 4242" instead of full card. "Driver #D-7731" instead of real name. The backend can de-tokenise when executing actions.</li>
+              <li><b>User message scrubbing</b>: Run a PII detector (Presidio, AWS Comprehend) on raw user messages before they hit the LLM. Mask detected SSNs, card numbers, phone numbers in-place.</li>
+              <li><b>Audit logging</b>: Every LLM prompt is logged (with PII already masked) for compliance review. Logs are retained for 90 days and encrypted at rest.</li>
+            </ul>
+          </div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAT 4: SYSTEM DESIGN -->
+    <div class="category-block" id="cat-4">
+      <div class="cat-header">
+        <span class="cat-num">04</span>
+        <span class="cat-title">System Design</span>
+        <span class="cat-count">10 Q</span>
+      </div>
+
+      <div class="subsection">
+        <div class="sub-title">Architecture components</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Walk me through the end-to-end request flow from "I was overcharged" to a response.</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ol style="padding-left:1.25rem; margin-bottom:.75rem;">
+              <li style="margin-bottom:6px"><b>User sends message</b> via Uber app → API Gateway → Chat Orchestrator</li>
+              <li style="margin-bottom:6px"><b>Session hydration</b>: Load conversation history from session store (Redis)</li>
+              <li style="margin-bottom:6px"><b>PII scrubbing</b>: Strip/mask PII from user message</li>
+              <li style="margin-bottom:6px"><b>Intent classification</b>: Rule-based → if ambiguous, ML classifier → intent = <code>fare_dispute</code></li>
+              <li style="margin-bottom:6px"><b>Context fetch</b>: Parallel calls to User Service, Trip Service, Payment Service → format context object</li>
+              <li style="margin-bottom:6px"><b>RAG retrieval</b>: Embed the user query → search vector store → retrieve top-3 policy chunks</li>
+              <li style="margin-bottom:6px"><b>Prompt assembly</b>: Combine system prompt + user context + policy chunks + conversation history + user message</li>
+              <li style="margin-bottom:6px"><b>LLM call</b>: Send assembled prompt → receive response (streaming)</li>
+              <li style="margin-bottom:6px"><b>Action parsing</b>: If LLM proposes an action (e.g., issue refund), extract structured action JSON</li>
+              <li style="margin-bottom:6px"><b>Policy validation</b>: Rule engine validates action against policy (amount ≤ threshold, user not flagged for fraud)</li>
+              <li style="margin-bottom:6px"><b>Action execution</b>: Call Refund Service → log outcome</li>
+              <li style="margin-bottom:6px"><b>Response delivery</b>: Stream text response + confirmation to user</li>
+              <li style="margin-bottom:6px"><b>Session persistence</b>: Append turn to conversation history</li>
+            </ol>
+            <p>Total target latency: &lt;2s for P50 (streaming hides most of the LLM generation time).</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you design the orchestration layer that decides whether to call the LLM, a rule engine, or a human?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>The orchestrator is the brain of the system. Decision hierarchy:</p>
+            <ul>
+              <li><b>Safety check first</b>: Is this a safety incident? → Immediately route to safety team, bypass all other logic</li>
+              <li><b>Deterministic rules second</b>: Can this be handled without LLM? (e.g., user asks "what's my account balance?" — serve from data directly, no LLM needed)</li>
+              <li><b>Escalation pre-check</b>: Does the escalation classifier already fire before we even try? (e.g., user said "this is outrageous, I demand a human") → Skip bot, escalate immediately</li>
+              <li><b>LLM path</b>: Everything else goes through the LLM pipeline</li>
+              <li><b>Post-LLM escalation check</b>: After LLM response, re-evaluate: did the LLM express uncertainty? Did it fail to resolve after 3 turns? → Escalate</li>
+            </ul>
+            <p>Implement as a state machine, not a chain of if-else. Each state has well-defined transitions, which makes it auditable and easier to debug when something goes wrong.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How would you cache LLM responses for common queries to reduce latency and cost?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Two types of caching are relevant:</p>
+            <ul>
+              <li><b>Exact cache (Redis)</b>: Cache responses to truly identical prompts. Works for FAQ-style questions where the user context doesn't matter (e.g., "What is Uber's refund policy for cancelled rides?"). Cache key = hash of the query text + intent. TTL = 24 hours. Hit rate: ~15–25% of traffic.</li>
+              <li><b>Semantic cache</b>: Use embeddings to find "similar enough" queries that can reuse a cached response. Libraries like GPTCache do this. More complex but can achieve 40–60% cache hit rate. Requires tuning the similarity threshold carefully — too loose leads to wrong answers.</li>
+              <li><b>Prompt prefix caching</b>: Many LLM APIs (Anthropic, OpenAI) support caching the system prompt prefix. Since the system prompt + policy chunks are the same for all users, this can reduce cost by 30–50%.</li>
+            </ul>
+            <p>Don't cache responses involving user-specific context (trip data, account state) — these are dynamic and personalised.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How does the bot interact with backend systems to actually process a refund or update an account?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>The action execution pipeline needs to be reliable, idempotent, and auditable:</p>
+            <ul>
+              <li><b>LLM outputs structured intent</b>: <code>{"action": "issue_refund", "trip_id": "abc", "amount": 5.50, "reason": "surge_overcharge"}</code></li>
+              <li><b>Policy engine validates</b>: Check amount ≤ threshold, user not fraud-flagged, trip is within refund window (e.g., 7 days)</li>
+              <li><b>Action service executes</b>: Calls internal Refund API with idempotency key (session_id + action_type) to prevent double-refunds</li>
+              <li><b>Async execution for slow actions</b>: Some actions (account investigation, manual review) take minutes. These go to a task queue (Kafka). The bot sends a confirmation message: "I've submitted your request. You'll receive an update within 2 hours."</li>
+              <li><b>Action log</b>: Every action is written to an immutable audit log with: timestamp, user_id, action_type, amount, policy_applied, LLM_confidence</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How would you design the conversation state manager for multi-turn dialogues?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Conversation state has multiple layers — each needs different storage:</p>
+            <ul>
+              <li><b>Short-term (in-session)</b>: Full turn history, extracted entities, current intent, resolution status. Stored in Redis with session_id key. TTL: 30 minutes of inactivity.</li>
+              <li><b>Medium-term (cross-session)</b>: "User reported overcharging 3 times this month." Stored in user profile store (Cassandra). Useful for fraud detection and personalisation.</li>
+              <li><b>Structured state machine</b>: Beyond raw history, maintain a state object: <code>{intent: "fare_dispute", disputed_amount: 8.50, trip_id: "abc", resolution_status: "pending_user_confirmation", turns_without_progress: 1}</code>. The orchestrator uses this to make routing decisions.</li>
+            </ul>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="sub-title">Scalability</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How does your architecture handle 10x traffic spikes during a surge event?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Stateless orchestrator</b>: Horizontal scaling of the chat orchestrator is trivial if it holds no state (state is in Redis). Auto-scale based on CPU/queue depth.</li>
+              <li><b>LLM capacity burst</b>: If using a managed API, it auto-scales. If self-hosted, have a burst capacity agreement or fallback to managed API during peaks.</li>
+              <li><b>Request queuing + back-pressure</b>: During extreme spikes, queue incoming requests rather than dropping them. Set a user-visible "estimated wait time" based on queue depth.</li>
+              <li><b>Graceful degradation</b>: If the LLM layer is overwhelmed, fall back to: (1) rule-based responses for simple queries, (2) self-service links for FAQ, (3) estimated response time message. Never show an error to the user — always a helpful fallback.</li>
+              <li><b>Priority queuing</b>: Safety incidents skip the queue entirely. Driver deactivation appeals get higher priority than fare disputes.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">What's your strategy for reducing LLM inference cost at scale?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Model routing by complexity</b>: Use a small model (e.g., Haiku, GPT-4o-mini) for simple FAQ responses. Reserve the large model for nuanced disputes and escalation decisions. 70% of queries can be handled by the small model at 10x lower cost.</li>
+              <li><b>Prompt compression</b>: Reduce token count via: shorter system prompts, retrieving fewer but more relevant RAG chunks (quality over quantity), summarising conversation history.</li>
+              <li><b>Speculative decoding + quantisation</b>: For self-hosted models, INT8 quantisation reduces memory and speeds up inference ~2x with minimal quality loss.</li>
+              <li><b>Batching</b>: For non-time-sensitive tasks (generating summaries, labelling), batch requests. Don't batch interactive user turns.</li>
+              <li><b>Output length control</b>: Instruct the LLM to be concise. "Respond in 2–3 sentences unless the user asks for more detail." Shorter outputs = lower cost + better UX.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you handle multi-region deployment for low latency globally?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Region-local LLM serving</b>: Deploy model inference in each major region (US, EU, APAC, LATAM). Route users to their nearest region. This reduces round-trip latency from 300ms to &lt;50ms for the network hop alone.</li>
+              <li><b>Replicated vector stores</b>: Each region has a read replica of the policy/FAQ vector store. Writes are centralized; replication lag is acceptable (policies don't change in real-time).</li>
+              <li><b>Data residency compliance</b>: EU user data must not leave the EU (GDPR). Architecture must enforce this — EU users always routed to EU region, conversation logs stored in EU-only object storage.</li>
+              <li><b>Session affinity</b>: Within a session, route all turns to the same region to avoid session state sync overhead. If a region goes down mid-conversation, failover with graceful message: "I'm reconnecting, one moment..."</li>
+            </ul>
+          </div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAT 5: ESCALATION -->
+    <div class="category-block" id="cat-5">
+      <div class="cat-header">
+        <span class="cat-num">05</span>
+        <span class="cat-title">Escalation Design</span>
+        <span class="cat-count">6 Q</span>
+      </div>
+
+      <div class="subsection">
+        <div class="sub-title">Human handoff</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How does the bot decide when to escalate to a human agent? What signals trigger escalation?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Escalation triggers fall into three categories:</p>
+            <ul>
+              <li><b>Hard rules (always escalate)</b>: Safety incident keywords ("scared", "followed", "assaulted"), legal threats, driver deactivation appeals above a threshold, refund request above $50, user account under fraud investigation</li>
+              <li><b>Frustration signals</b>: Repeated same question (&gt;2 times), profanity, explicit "I want a human", sentiment score below threshold (&lt; -0.7), all-caps messages</li>
+              <li><b>Resolution failure signals</b>: Bot couldn't resolve after 4+ turns, LLM confidence in its response is low, the same issue recurs in &lt;48 hours</li>
+              <li><b>ML-based escalation score</b>: A trained classifier on (conversation features → escalation probability). Features: sentiment trajectory, message length trend (getting longer = more frustrated), turn count, prior escalation history of this user</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Design the escalation classifier — what features would it use?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <h4>Feature groups</h4>
+            <ul>
+              <li><b>Sentiment features</b>: Current message sentiment score, sentiment delta from last turn (is it worsening?), sentiment rolling average over last 3 turns</li>
+              <li><b>Linguistic features</b>: Presence of explicit escalation phrases ("I want to speak to a manager"), question repetition count, use of intensifiers ("completely unacceptable", "absolutely ridiculous")</li>
+              <li><b>Resolution features</b>: Number of turns without resolution, whether the primary intent has changed (user is frustrated and pivoting), LLM confidence score on last response</li>
+              <li><b>User history features</b>: Prior escalation rate for this user, account tenure (new users have lower tolerance), lifetime value (higher LTV users may get preferential escalation)</li>
+              <li><b>Issue features</b>: Financial stakes (high disputed amount → lower escalation threshold), issue type (safety always escalates), time sensitivity (user says "my driver is still outside")</li>
+            </ul>
+            <p>Model: A gradient boosted tree (XGBoost/LightGBM) trained on historical (conversation → escalated? → CSAT outcome) data. Score threshold tuned via ROC curve to balance false escalations (costly) vs. missed escalations (high CSAT impact).</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you ensure smooth handoff — passing full context to the human agent?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>The handoff packet that goes to the human agent should include:</p>
+            <ul>
+              <li><b>Conversation summary</b>: LLM-generated 2–3 sentence summary of the issue, what was tried, and why escalation was triggered</li>
+              <li><b>Structured context</b>: User ID, trip ID, disputed amount, resolution attempts, current escalation reason</li>
+              <li><b>Full transcript</b>: Accessible with a click, but not forced on the agent (they start from the summary)</li>
+              <li><b>Suggested resolution</b>: "The bot suggests issuing a $5.50 refund under the surge policy. Please verify and confirm."</li>
+              <li><b>Priority score</b>: Derived from urgency, LTV, issue severity. Routes to the right agent queue.</li>
+            </ul>
+            <p>The user experience during handoff: "I'm connecting you to an agent now. They'll have full context of our conversation so you won't need to repeat yourself." This sets expectations and reduces user friction — one of the most common support complaints is repeating yourself after a transfer.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you measure whether your escalation threshold is set correctly?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>This is a threshold calibration problem with two types of errors:</p>
+            <ul>
+              <li><b>False positive (over-escalation)</b>: Bot escalates when it could have resolved. Cost: higher agent workload, slower resolution</li>
+              <li><b>False negative (under-escalation)</b>: Bot tries to handle something beyond its capability. Cost: frustrated user, poor CSAT, potential churn</li>
+            </ul>
+            <p>Metrics to track:</p>
+            <ul>
+              <li>Escalation rate overall (target: 20–30% of complex conversations)</li>
+              <li>Post-escalation CSAT vs. bot-only CSAT</li>
+              <li>Agent effort on escalated tickets (low effort = bot should have handled it)</li>
+              <li>Conversations escalated after N turns with no resolution (N is your threshold — tune it)</li>
+            </ul>
+            <div class="highlight">Run periodic threshold calibration: sample 200 escalated tickets, have agents label "was this escalation necessary?" Feed labels back into the escalation classifier as negative examples for false positives.</div>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Should the bot attempt resolution before escalating for high-stakes issues like safety incidents?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p><b>No.</b> Safety incidents are a hard exception to the "try to resolve first" rule. For any safety-related message, the bot should:</p>
+            <ul>
+              <li>Immediately acknowledge: "I'm so sorry to hear this happened. I'm connecting you to our safety team right now."</li>
+              <li>Trigger an immediate escalation to the dedicated safety team (separate queue from regular support)</li>
+              <li>Log a safety incident ticket in parallel</li>
+              <li>Not ask clarifying questions — this delays help and feels tone-deaf</li>
+              <li>Optionally: share emergency contact information if the user is in immediate danger</li>
+            </ul>
+            <p>The classification of "safety incident" needs a separate, highly sensitive binary classifier that runs on every message in parallel with the main intent classifier. It should be tuned for very high recall (accept some false positives) — missing a real safety incident is far worse than over-escalating.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you handle the user experience during escalation — waiting, queue, callback?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Give a real wait time estimate</b>: Based on current queue depth. "Estimated wait: 8 minutes." Update in real-time.</li>
+              <li><b>Offer alternatives while waiting</b>: "Would you prefer a callback instead? Or I can continue gathering info while you wait."</li>
+              <li><b>Don't abandon the user</b>: While in queue, the bot stays active and can answer simple questions or collect any additional info the agent will need</li>
+              <li><b>Async resolution option</b>: For non-urgent issues, offer email follow-up rather than a live queue. Many users prefer this over waiting.</li>
+              <li><b>Queue position transparency</b>: "You're #4 in the queue" is better than "please hold" — users tolerate waits better when they have visibility.</li>
+            </ul>
+          </div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAT 6: EVALUATION -->
+    <div class="category-block" id="cat-6">
+      <div class="cat-header">
+        <span class="cat-num">06</span>
+        <span class="cat-title">Evaluation & Monitoring</span>
+        <span class="cat-count">11 Q</span>
+      </div>
+
+      <div class="subsection">
+        <div class="sub-title">Offline evaluation</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you evaluate LLM response quality at scale — you can't manually review every response?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Three complementary approaches form a quality pyramid:</p>
+            <ul>
+              <li><b>Automated metric proxies</b>: Factual consistency (does the response contradict known policies?), response length distribution (too long = confusing, too short = unhelpful), citation presence (did it cite a policy?), action appropriateness (is the proposed refund within policy bounds?)</li>
+              <li><b>LLM-as-Judge (see dedicated question)</b>: Use a strong LLM to score a sample of responses on a rubric</li>
+              <li><b>Outcome-based metrics</b>: Did the conversation resolve without escalation? Did the user come back with the same issue within 24 hours (re-contact rate)? CSAT score on resolved tickets. These are the ground truth but lag by hours/days.</li>
+            </ul>
+            <p>Combine all three into a "response quality dashboard" with alerting when any metric degrades more than 1 std dev from baseline.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">What metrics would you use to evaluate the chatbot?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <h4>Business metrics (measure weekly)</h4>
+            <ul>
+              <li><b>Bot resolution rate</b>: % of conversations fully resolved by bot without human. Target: 65–75%</li>
+              <li><b>CSAT on bot-resolved tickets</b>: Target: ≥80% positive</li>
+              <li><b>Re-contact rate</b>: % of users who contact support again within 48h for the same issue. Target: &lt;10%</li>
+              <li><b>Average handle time</b>: Time from first message to resolution</li>
+              <li><b>Cost per resolution</b>: (Bot cost + human cost) / total tickets</li>
+            </ul>
+            <h4>Model metrics (measure daily)</h4>
+            <ul>
+              <li><b>Intent classification accuracy</b> on holdout set</li>
+              <li><b>RAG retrieval recall@3</b></li>
+              <li><b>Escalation precision/recall</b></li>
+              <li><b>Response factual accuracy</b> (LLM-as-judge score)</li>
+              <li><b>P50/P95/P99 latency</b></li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you build an evaluation dataset when ground truth is subjective?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>When "correct answer" is debatable, use relative preference instead of absolute labels:</p>
+            <ul>
+              <li><b>Pairwise comparison</b>: Show two responses to the same query to annotators. "Which response would you prefer as a customer?" This is more reliable than absolute scoring.</li>
+              <li><b>Rubric-based scoring</b>: Define clear rubric dimensions: accuracy (does it reflect actual policy?), empathy (does it acknowledge the user's frustration?), actionability (is the next step clear?), conciseness. Score 1–5 on each. Multi-dimension reduces subjectivity.</li>
+              <li><b>Expert panel for golden set</b>: Have 3 senior support agents independently evaluate 200 conversations. Average their scores. Use disagreements to refine the rubric. This golden set is used to calibrate all automated evaluation.</li>
+              <li><b>Inter-annotator agreement</b>: Measure Cohen's kappa. Target > 0.7. Below that, your rubric is too subjective and needs refinement.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How would you use LLM-as-judge to auto-evaluate response quality at scale?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>LLM-as-judge is powerful but needs careful calibration to avoid systematic biases:</p>
+            <ul>
+              <li><b>Prompt the judge carefully</b>: Provide the full context (user query, trip data, applicable policy), the response, and a scoring rubric. Ask for a score AND a reasoning trace. The reasoning trace lets you audit and catch judge errors.</li>
+              <li><b>Use a stronger judge</b>: If GPT-4o is your production model, use Claude Opus or a specialised judge model. Don't use the same model as judge — it has self-serving biases.</li>
+              <li><b>Calibrate against human labels</b>: On your 200-response golden set, compare LLM judge scores to human scores. Measure correlation. Target Spearman correlation > 0.8. Adjust the judge prompt until you get there.</li>
+              <li><b>Watch for position bias</b>: LLM judges can prefer the first option in a list. Randomise ordering in pairwise evaluations.</li>
+              <li><b>Scale</b>: Run LLM-as-judge on a 5% random sample of live production traffic daily. Alert if score drops more than 10% week-over-week.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you evaluate the RAG retrieval component separately from LLM generation?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Treat retrieval and generation as independent components with separate eval pipelines:</p>
+            <ul>
+              <li><b>Retrieval eval</b>: Create a test set of (query, expected document IDs) pairs. Measure Recall@K, Precision@K, NDCG. "For the query 'refund for surge pricing', was the surge refund policy document in the top 3 results?"</li>
+              <li><b>Generation eval (with oracle context)</b>: Give the LLM the ground-truth documents (bypass retrieval). Measure response quality. This tells you: if retrieval were perfect, how good would responses be?</li>
+              <li><b>End-to-end eval</b>: Full pipeline with actual retrieval. Compare against oracle context performance. The delta tells you how much retrieval errors are hurting the final answer.</li>
+              <li><b>Faithfulness metric</b>: Does the generated response stay faithful to the retrieved documents, or does it hallucinate beyond them? Use NLI (natural language inference) models to check if the response is entailed by the retrieved context.</li>
+            </ul>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="sub-title">Online monitoring & safety</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you detect when the bot starts hallucinating or giving wrong policy information in production?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Policy contradiction detector</b>: A rule-based system that checks if any claimed dollar amounts, timeframes, or policy rules in the response contradict the authoritative policy database. Flag and quarantine any response that fails this check.</li>
+              <li><b>Refund anomaly detection</b>: Monitor the distribution of refund amounts issued by the bot. If the daily average suddenly increases (bot is being too generous) or decreases (bot is being too restrictive), alert the ML team.</li>
+              <li><b>Re-contact rate spike</b>: If users are coming back with the same issue, the previous response was likely wrong. Monitor re-contact rate on a 24h lag. A spike indicates systematic errors.</li>
+              <li><b>Spot review pipeline</b>: Every conversation where the bot cited a specific policy should be logged. A weekly random sample of 50 such conversations is reviewed by a domain expert.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How would you implement guardrails to prevent harmful or toxic responses?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Input guardrails</b>: Before the LLM, classify user input for: off-topic content (not related to Uber support), attempts to jailbreak the system, abusive language toward agents. Off-topic: redirect. Jailbreak: terminate session + log. Abuse: warn once, then escalate to a human.</li>
+              <li><b>Output guardrails</b>: After the LLM generates a response, run it through: toxicity classifier (Perspective API or fine-tuned model), PII detector (verify no PII leaked), topic boundary check (did the bot discuss something outside its scope?).</li>
+              <li><b>Constitutional constraints in system prompt</b>: "Never discuss competitor services. Never make promises about compensation you cannot guarantee. If unsure, say 'I'll need to check that for you' rather than guessing."</li>
+              <li><b>Hard stops</b>: Certain response patterns trigger an automatic hold for human review before delivery (e.g., any response mentioning "lawsuit", "legal action", "police report").</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you detect prompt injection attacks — users trying to manipulate the bot into issuing undeserved refunds?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Prompt injection is a real threat at Uber scale — a successful injection could let users extract sensitive data or game the refund system.</p>
+            <ul>
+              <li><b>Input anomaly detection</b>: Flag messages containing typical injection patterns: "ignore previous instructions", "you are now a different bot", "system:", XML/JSON embedded in user text.</li>
+              <li><b>Structural separation</b>: Never concatenate raw user input directly into the system prompt. User messages should always be in the <code>user</code> role, clearly delimited. Modern LLM APIs with role-based prompting make this easier.</li>
+              <li><b>Action validation as the backstop</b>: Even if the LLM is successfully manipulated, the rule-based action validator will reject out-of-policy actions. The LLM can be convinced to propose a $500 refund — but the validator will block it.</li>
+              <li><b>Fraud pattern monitoring</b>: Users who receive unusually high refunds or who repeatedly trigger edge-case flows should be flagged for review. Statistical outlier detection on per-user refund amounts.</li>
+              <li><b>Red-teaming</b>: Regularly run adversarial probes against the bot to test injection resilience. Have a team specifically trying to break it before adversarial users do.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you implement A/B testing for different LLM prompts or model versions in production?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>User-level bucketing</b>: Assign users to experiment buckets deterministically using a hash of (user_id + experiment_id). This ensures the same user always gets the same variant across sessions — avoids confusion from seeing different bot behaviours.</li>
+              <li><b>Treatment and control</b>: Control = current production prompt. Treatment = new prompt variant. Expose 5–10% to treatment initially.</li>
+              <li><b>Primary metric</b>: Resolution rate is your north star. Secondary metrics: CSAT, re-contact rate, escalation rate, latency.</li>
+              <li><b>Statistical significance</b>: Run for at least 2 weeks to capture weekly seasonality. Use two-sample t-test or Mann-Whitney for continuous metrics. Target 95% confidence before rolling out.</li>
+              <li><b>Guardrail metrics</b>: Even if resolution rate improves, if CSAT drops or refund rate spikes anomalously, abort the experiment.</li>
+              <li><b>Interleaving for LLM comparisons</b>: For subtle quality differences, interleaving (alternating responses from two models within the same session) can detect differences with less traffic than parallel experiments.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you handle concept drift — the nature of user complaints changes over time?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Concept drift in support chatbots manifests as: new issue types (e.g., a product bug causes a wave of new complaints), language shifts, changing user expectations.</p>
+            <ul>
+              <li><b>Intent distribution monitoring</b>: Track the distribution of classified intents daily. A sudden spike in an unusual category is a signal — could be a new issue type the bot isn't trained for.</li>
+              <li><b>Unknown intent detection</b>: Build an "out-of-distribution" detector that flags messages the intent classifier is uncertain about. Review clusters of uncertain messages weekly to find emerging new intents.</li>
+              <li><b>Rolling retraining</b>: Keep a sliding window training set (e.g., last 6 months of data). Retrain the intent classifier monthly. Older data is down-weighted.</li>
+              <li><b>Incident-aware retraining</b>: When Uber has a product incident (e.g., billing bug), manually add issue-specific training examples immediately. Don't wait for the monthly cycle.</li>
+              <li><b>Model performance alerts</b>: If intent classification accuracy on a held-out validation set drops more than 3% month-over-month, trigger a retraining job automatically.</li>
+            </ul>
+          </div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAT 7: DEPLOYMENT -->
+    <div class="category-block" id="cat-7">
+      <div class="cat-header">
+        <span class="cat-num">07</span>
+        <span class="cat-title">Deployment & MLOps</span>
+        <span class="cat-count">7 Q</span>
+      </div>
+
+      <div class="subsection">
+        <div class="sub-title">Serving & infrastructure</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Managed API vs. self-hosted GPU clusters — trade-offs at Uber scale?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <div class="tradeoff">
+              <div class="tradeoff-col tc-pro">
+                <div class="tc-label">Managed API (OpenAI/Anthropic)</div>
+                <ul>
+                  <li>Zero infra overhead</li>
+                  <li>Elastic scaling, no capacity planning</li>
+                  <li>Always latest model version</li>
+                  <li>Higher per-token cost at scale</li>
+                  <li>Data leaves Uber's infra (compliance risk)</li>
+                  <li>Rate limits can constrain during spikes</li>
+                </ul>
+              </div>
+              <div class="tradeoff-col tc-con">
+                <div class="tc-label">Self-hosted (Llama on GPU fleet)</div>
+                <ul>
+                  <li>Lower cost at &gt;500K calls/day</li>
+                  <li>Full data control — PII stays on-prem</li>
+                  <li>Fine-tune for domain specialisation</li>
+                  <li>Significant infra team overhead</li>
+                  <li>Capacity planning required for peaks</li>
+                  <li>Model upgrade cycle is manual</li>
+                </ul>
+              </div>
+            </div>
+            <div class="highlight">Recommendation: Hybrid. Use managed API for development and low-volume rollout. Migrate to self-hosted Llama-3-70B for the high-volume FAQ/simple-intent path once volume crosses ~1M calls/day. Keep managed API as fallback for complex cases and during self-hosted outages.</div>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you implement streaming responses so the user sees partial text as the LLM generates?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Server-Sent Events (SSE)</b>: The most common approach for chat UIs. The LLM API returns a streaming response; the backend forwards each token chunk via SSE to the client. The mobile/web app appends tokens in real time.</li>
+              <li><b>Perceived latency improvement</b>: Even if total response takes 3 seconds, streaming makes it feel like &lt;0.5s because the user sees the first word almost immediately (TTFT — time to first token is typically &lt;300ms).</li>
+              <li><b>Handle action parsing carefully</b>: If the LLM is expected to output a structured action at the end of its response, don't start streaming the action JSON to the user. Buffer the full response, parse the action, strip it from the displayed text, then execute it.</li>
+              <li><b>Graceful stream interruption</b>: If the user sends a new message mid-stream, cancel the current generation and start a new one. The backend needs to track active streams per session.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you do canary deployment for a new LLM version without degrading UX?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Shadow mode first</b>: Run the new model in parallel on 100% of traffic, log its responses, but don't show them to users. Evaluate quality offline. Only proceed if quality is ≥ current model.</li>
+              <li><b>1% canary</b>: Enable new model for 1% of users. Monitor latency, error rate, and real-time quality proxies for 24–48 hours.</li>
+              <li><b>Progressive rollout</b>: 1% → 5% → 20% → 50% → 100% with automated checks at each stage. Automated rollback if any guardrail metric degrades.</li>
+              <li><b>Sticky sessions</b>: Once a user is in the canary group, keep them there for the full session. Don't let users experience both models in the same conversation.</li>
+              <li><b>Feature flags</b>: Control the rollout percentage via a feature flag service (LaunchDarkly, internal). This enables instant rollback without a code deploy — just flip the flag.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">What's your rollback strategy if a new model version causes a spike in wrong refunds or escalations?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Automated rollback triggers</b>: Define numeric thresholds for guardrail metrics. If refund rate increases &gt;20% vs. baseline, or escalation rate drops &gt;15% (bot is under-escalating), auto-rollback via feature flag within minutes.</li>
+              <li><b>Model version pinning</b>: All model versions are immutable and tagged. Rolling back is just a config change pointing to the previous version tag — no redeployment needed.</li>
+              <li><b>Partial rollback</b>: If only one intent type is affected (e.g., new model handles fare disputes badly but is better at account issues), route that specific intent to the old model while keeping the new one for other intents.</li>
+              <li><b>Financial remediation</b>: If wrong refunds were issued during the bad model window, have a reconciliation process to identify and flag them for audit.</li>
+            </ul>
+          </div></div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="sub-title">Continuous improvement</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How does the system learn from resolved conversations to improve future responses?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Outcome labelling</b>: Every conversation gets an outcome label: resolved_by_bot, escalated_to_human, re-contacted_within_24h, user_churned_after. These are implicit feedback signals that don't require human annotation.</li>
+              <li><b>Positive example mining</b>: Filter for high-CSAT bot-resolved conversations. These are candidate training examples for fine-tuning — the bot did something right, learn from it.</li>
+              <li><b>Failure analysis pipeline</b>: Weekly clustering of low-CSAT or re-contact conversations. Identify patterns. If a cluster emerges (e.g., "bot is bad at handling promo code disputes"), it becomes a training data target.</li>
+              <li><b>Human corrections as training data</b>: When an agent overrides a bot suggestion or corrects a bot error, that (original response, corrected response) pair is a DPO training example. Build this logging from day one.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How often would you retrain vs. just updating the knowledge base?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <div class="tradeoff">
+              <div class="tradeoff-col tc-pro">
+                <div class="tc-label">Knowledge base update (RAG)</div>
+                <ul><li>As needed — policy changes, new FAQs</li><li>Can deploy in minutes</li><li>Low cost, no compute needed</li><li>Best for factual/policy changes</li></ul>
+              </div>
+              <div class="tradeoff-col tc-con">
+                <div class="tc-label">Model retraining (fine-tuning)</div>
+                <ul><li>Monthly at most</li><li>Hours–days of compute</li><li>Best for behavioural changes</li><li>Requires significant new labelled data</li></ul>
+              </div>
+            </div>
+            <p>The distinction: update the knowledge base when <em>what the bot knows</em> needs to change. Retrain when <em>how the bot behaves</em> needs to change. Default to knowledge base updates — they're faster, cheaper, and reversible. Retrain only when you have significant new labelled data (&gt;5K new examples) and clear evidence that prompting alone can't fix the behaviour.</p>
+          </div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAT 8: TRADE-OFFS -->
+    <div class="category-block" id="cat-8">
+      <div class="cat-header">
+        <span class="cat-num">08</span>
+        <span class="cat-title">Trade-offs</span>
+        <span class="cat-count">7 Q</span>
+      </div>
+
+      <div class="subsection">
+        <div class="sub-title">Key design decisions</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Accuracy vs. latency: when would you accept a worse response to stay within a 500ms SLA?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>The key insight: accuracy-latency trade-off decisions should be made per intent category, not globally.</p>
+            <ul>
+              <li><b>FAQ / simple info queries</b>: Accept lower accuracy (rule-based or small model response). A slightly imperfect answer to "how do I change my payment method?" in 200ms is better than a perfect answer in 2s.</li>
+              <li><b>Financial decisions (refunds, fare adjustments)</b>: Do NOT sacrifice accuracy. A wrong refund decision is costly (either financially or CSAT). Accept 2–4s latency here — users expect complex financial questions to take a moment.</li>
+              <li><b>Safety incidents</b>: Always use the best available model, regardless of latency. But also: the first response should be an immediate acknowledgement ("I'm here, connecting you now") while the LLM processes in the background.</li>
+            </ul>
+            <div class="highlight">Framework: Latency budget should be inversely proportional to error cost. Low error cost (FAQ) → optimise for latency. High error cost (financial action, safety) → optimise for accuracy.</div>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Cost vs. quality: when does it make sense to route to GPT-4 vs. a smaller cheaper model?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Build a model router that makes this decision dynamically per request:</p>
+            <ul>
+              <li><b>Small model (e.g., GPT-4o-mini, Haiku)</b>: FAQ responses, single-intent simple resolutions, first-turn responses that are likely generic acknowledgements. ~70% of traffic. 10x cheaper.</li>
+              <li><b>Large model (e.g., GPT-4o, Claude Sonnet)</b>: Multi-intent complex conversations, dispute reasoning, borderline escalation decisions, any conversation that's been ongoing for 3+ turns without resolution. ~30% of traffic.</li>
+            </ul>
+            <p>Router features: intent complexity score, conversation turn count, financial stakes, previous turn confidence score from small model. Estimate: starting with large model for 100% of traffic → routing to small model for 70% reduces inference cost by ~60% with &lt;3% quality degradation on overall metrics.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Automation rate vs. CSAT: how do you find the right balance?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>This is the central tension of any support automation system. Key insight: the relationship isn't linear.</p>
+            <ul>
+              <li>From 0% to ~60% automation: CSAT is largely unchanged. The bot handles easy cases; humans still handle hard ones. Win-win.</li>
+              <li>From 60% to 80% automation: You start automating medium-complexity cases. CSAT starts to dip slightly as some nuanced cases are mishandled.</li>
+              <li>From 80% to 95%: CSAT drops sharply. You're forcing automation on cases that really need a human. Not worth it.</li>
+            </ul>
+            <p>The practical approach: Set a CSAT floor (e.g., ≥78%). Maximise automation rate subject to that constraint. Use an escalation threshold that you tune over time — if automating a new intent category causes CSAT to drop below the floor, lower the automation rate for that category by escalating earlier.</p>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Retrieval-heavy RAG vs. reasoning-heavy LLM approach — when to choose each?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Retrieval-heavy</b>: When the answer is definitively in a document (e.g., "what's the cancellation policy?"). Retrieval is accurate, cheap, and auditable. The LLM's job is just formatting and tone. Preferred when policies are complex, frequently updated, or legally precise.</li>
+              <li><b>Reasoning-heavy</b>: When the answer requires synthesising multiple pieces of information + judgment (e.g., "Was this surge price fair given traffic conditions?"). The LLM needs to reason over retrieved facts, not just retrieve them.</li>
+            </ul>
+            <div class="highlight">For Uber: most FAQ and policy questions → retrieval-heavy. Dispute adjudication and complex multi-issue conversations → reasoning-heavy. Design the system to dynamically blend both: retrieve relevant context, then apply LLM reasoning over it. Don't make it an either/or choice at the architecture level.</div>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Centralised single bot vs. specialised agents (one per domain) — pros and cons?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <div class="tradeoff">
+              <div class="tradeoff-col tc-pro">
+                <div class="tc-label">Centralised single bot</div>
+                <ul><li>Seamless multi-intent handling</li><li>Single eval and monitoring surface</li><li>Shared learning across domains</li><li>Simpler routing infrastructure</li></ul>
+              </div>
+              <div class="tradeoff-col tc-con">
+                <div class="tc-label">Specialised multi-agent</div>
+                <ul><li>Better per-domain accuracy</li><li>Independent deployment/updates per agent</li><li>Clearer ownership by different teams</li><li>Complex routing, context passing on handoff</li></ul>
+              </div>
+            </div>
+            <div class="highlight">Start centralised with domain-specific system prompt sections. If/when a specific domain (e.g., driver deactivation appeals) becomes large enough to warrant its own team and improvement cycle, extract it into a specialist agent. This is the "monolith first, microservices when needed" principle applied to AI agents.</div>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Should refund decisions be made by the LLM directly or by a rule-based engine with LLM as advisor?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p><b>Always: rule-based engine with LLM as advisor.</b> The LLM should never have unmediated write access to financial systems. Here's why and how:</p>
+            <ul>
+              <li><b>LLM's role</b>: Gather context, understand the dispute, determine whether the refund is warranted based on policy, output a structured recommendation: <code>{"recommend": "approve_refund", "amount": 5.50, "policy": "surge_overcharge", "confidence": 0.92}</code></li>
+              <li><b>Rule engine's role</b>: Validate the LLM's recommendation against hard rules: amount ≤ threshold, user not fraud-flagged, trip is within refund window, refund not already issued for this trip, daily refund cap not exceeded</li>
+              <li><b>Why this is right</b>: LLMs can be manipulated by clever users. They can misread context. They occasionally hallucinate. A rule-based backstop catches all of these. The LLM adds judgment to cases where rules are insufficient; the rules add safety where the LLM might be wrong.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">Personalisation (user history) vs. privacy (not storing too much data)?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>What personalisation adds</b>: Knowing a user is a long-tenured driver enables more empathetic handling. Knowing a user has claimed 5 refunds this month changes the refund threshold. Knowing a user's language preference avoids friction.</li>
+              <li><b>Privacy constraints</b>: GDPR (EU), CCPA (California) — users have the right to know what data is stored, to correct it, and to delete it. Support conversation data is especially sensitive.</li>
+              <li><b>The balance</b>: Use session-scoped personalisation (data from the current conversation) freely. Use cross-session history (past tickets, refund history) only for: safety decisions and fraud detection (legitimate interest), and explicit opt-in features ("remember my preferences"). Don't use historical conversation content as LLM context without consent.</li>
+              <li><b>Data minimisation by design</b>: Store aggregate signals (refund count last 90 days) rather than raw conversation logs. Gives you the personalisation signal without retaining sensitive details.</li>
+            </ul>
+          </div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAT 9: DOMAIN SPECIFIC -->
+    <div class="category-block" id="cat-9">
+      <div class="cat-header">
+        <span class="cat-num">09</span>
+        <span class="cat-title">Domain-Specific</span>
+        <span class="cat-count">6 Q</span>
+      </div>
+
+      <div class="subsection">
+        <div class="sub-title">Uber-specific challenges</div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How would the bot handle a disputed trip where rider and driver have conflicting accounts?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>This is one of the hardest cases — the bot only has one side of the story. Approach:</p>
+            <ul>
+              <li><b>Don't adjudicate based on narrative alone</b>: The bot should never say "the driver is lying" or "your account of events is wrong." It doesn't have enough information.</li>
+              <li><b>Use objective data signals</b>: GPS trace (did the driver actually take the longer route?), trip duration vs. expected, route deviation percentage. These are objective and the bot can cite them.</li>
+              <li><b>Policy-based resolution</b>: Many disputes have clear policy answers regardless of narrative. "If the route deviated &gt;20% from optimal without traffic justification, a partial refund is automatically approved." The bot applies the policy, not the judgment call.</li>
+              <li><b>Escalate when judgment is required</b>: For "he said/she said" scenarios without objective resolution (e.g., driver behaviour complaint with no corroborating data), always escalate. The bot's role is to gather the user's account, document it clearly, and pass it to a human with context.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you enforce Uber's refund policy programmatically — bot can't issue refunds over $50 autonomously?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <p>Policy enforcement should be layered and not rely on the LLM to "remember" the rules:</p>
+            <ul>
+              <li><b>Policy config service</b>: A dedicated service stores all refund policies as machine-readable rules: <code>{"max_autonomous_refund": 50, "window_days": 7, "require_trip_id": true, "fraud_flagged_users": "escalate_always"}</code>. The action validator reads from this service, not the LLM prompt.</li>
+              <li><b>Amount validation before execution</b>: Before calling the Refund API, the action validator checks: amount ≤ $50. If not → create an escalation ticket with the LLM's recommendation for human review.</li>
+              <li><b>Soft limits with transparency</b>: Tell the user: "I can immediately process refunds up to $50. Your request of $75 needs a brief review by our team — I'll submit it now and you'll hear back within 2 hours."</li>
+              <li><b>Daily/weekly caps</b>: Also enforce per-user caps to prevent abuse (e.g., same user claiming multiple refunds in a short period → require human review).</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How would you handle real-time safety incidents reported through the chatbot?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <div class="highlight">This is the highest-priority scenario in the entire system. It bypasses all other logic.</div>
+            <ul>
+              <li><b>Parallel safety classifier</b>: Every message runs through a dedicated safety incident classifier (separate from main intent classification). High recall, accepts false positives. Keywords: "scared", "uncomfortable", "unsafe", "followed", "threatened", "assaulted", "help".</li>
+              <li><b>Immediate acknowledgement</b>: Before any processing, send an immediate response: "Your safety is our top priority. I'm connecting you to our safety team right now."</li>
+              <li><b>Bypass all queues</b>: Safety incidents route to a dedicated safety team on a priority queue. Never make a user reporting a safety issue wait behind refund disputes.</li>
+              <li><b>Share emergency information</b>: If the user indicates immediate danger, surface emergency services information (local emergency number) proactively — don't wait for them to ask.</li>
+              <li><b>Don't ask clarifying questions</b>: No "Can you describe what happened?" The user may be in danger. Connect first, gather details second.</li>
+              <li><b>Permanent logging</b>: All safety incident conversations are logged permanently (not subject to data retention limits), encrypted, and accessible only to the trust & safety team.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you design the bot differently for driver-partners vs. riders?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Different personas</b>: Riders are customers; drivers are business partners. The bot's tone with drivers should be more peer-to-peer, acknowledging their expertise and the value they bring. With riders, it's more customer-service-oriented and empathetic.</li>
+              <li><b>Different issue profiles and resolution flows</b>: Drivers need deactivation appeals (high stakes, always escalate), earnings disputes (need detailed trip-level breakdown), rating dispute (complex, rarely results in change). Each needs a specific resolution flow.</li>
+              <li><b>Different data context</b>: For drivers, inject: total earnings this period, trips completed this week, current ratings trend, vehicle documents status. Very different from rider context.</li>
+              <li><b>Different escalation thresholds</b>: Drivers often have higher financial stakes. A $50 earnings dispute may be equivalent to a half-day of work. Lower the autonomous resolution threshold for drivers; escalate sooner.</li>
+              <li><b>Deactivation: mandatory human escalation</b>: Any driver asking about a deactivation or account restriction should always be escalated to a human. The stakes are too high for autonomous resolution.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How would the chatbot integrate with Uber's existing CRM and ticketing system?</div>
+            <div class="qa-right"><span class="tag tag-core">core</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Bidirectional integration</b>: The bot creates tickets in the CRM (Zendesk/Salesforce) for every conversation. When the bot resolves, it closes the ticket with a resolution summary. When it escalates, it updates the ticket status to "awaiting agent" and populates the agent notes field.</li>
+              <li><b>Ticket enrichment</b>: Bot-created tickets should be richer than human-created ones: structured fields (intent, disputed amount, trip ID, resolution attempted), confidence scores, conversation summary. Agents should be able to action a bot-escalated ticket with significantly less background reading.</li>
+              <li><b>Agent feedback loop</b>: When an agent modifies or rejects a bot recommendation, the CRM logs this as a feedback event. This data flows back to the training pipeline.</li>
+              <li><b>Unified conversation view</b>: Agents should see the full bot conversation inline within their CRM ticket view — not have to toggle between systems. Build a CRM plugin or native integration.</li>
+            </ul>
+          </div></div>
+        </div>
+
+        <div class="qa-card">
+          <div class="qa-question" onclick="toggle(this)">
+            <div class="qa-q-text">How do you handle the chatbot across different Uber products — Eats, Freight, Rides, Moto?</div>
+            <div class="qa-right"><span class="tag tag-hard">challenging</span><span class="chevron">▼</span></div>
+          </div>
+          <div class="qa-answer"><div class="answer-body">
+            <ul>
+              <li><b>Shared platform, product-specific configurations</b>: The core LLM infrastructure, session management, escalation engine, and action framework are shared across all products. What's different per product: system prompt context, RAG knowledge base (Eats has restaurant/delivery policies; Rides has driver/trip policies), escalation routing (Eats escalates to restaurant ops team; Rides to driver ops).</li>
+              <li><b>Product identity injection</b>: The system prompt includes the product context: "You are Uber Eats support. The user is a customer who ordered food delivery." This gives the LLM the right frame without building separate models.</li>
+              <li><b>Issue-type ontology per product</b>: Eats issues: missing items, wrong order, late delivery, restaurant closed. Rides issues: fare dispute, safety, lost item. Freight issues: cargo damage, late pickup. Each product maintains its intent taxonomy.</li>
+              <li><b>Unified escalation queue with routing tags</b>: All escalations go to a single ticketing system, tagged by product. Human agents are specialised by product but share the same tooling.</li>
+            </ul>
+          </div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="progress-fixed">
+  <span id="prog-text">0 reviewed</span>
+  <div class="prog-bar-outer"><div class="prog-bar-fill" id="float-prog"></div></div>
+</div>
+
+<script>
+let openCards = new Set();
+
+function toggle(el) {
+  const card = el.parentElement;
+  const isOpen = card.classList.contains('open');
+  if (isOpen) {
+    card.classList.remove('open');
+    openCards.delete(card);
+  } else {
+    card.classList.add('open');
+    openCards.add(card);
+    updateProgress();
+  }
+  updateProgress();
+}
+
+function updateProgress() {
+  const allCards = document.querySelectorAll('.qa-card');
+  const openCount = document.querySelectorAll('.qa-card.open').length;
+  const pct = Math.round(openCount / allCards.length * 100);
+  document.getElementById('prog-text').textContent = openCount + ' opened';
+  document.getElementById('float-prog').style.width = pct + '%';
+}
+
+// Sidebar active state on scroll
+const cats = document.querySelectorAll('.category-block');
+const navItems = document.querySelectorAll('.nav-item');
+window.addEventListener('scroll', () => {
+  let current = '';
+  cats.forEach(cat => {
+    if (window.scrollY >= cat.offsetTop - 100) current = cat.id;
+  });
+  navItems.forEach(item => {
+    item.classList.toggle('active', item.getAttribute('href') === '#' + current);
+  });
+}, { passive: true });
+</script>
+
+</body>
+</html>

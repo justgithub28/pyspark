@@ -1,0 +1,1 @@
+Design a personalized push notification generation system — use LLMs to generate personalized, natural-sounding notification copy per user rather than static templates ("Hey Ravi, your usual biryani spot is offering 20% off!").

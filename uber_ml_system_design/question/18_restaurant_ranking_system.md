@@ -1,0 +1,1 @@
+Design a restaurant ranking system — rank restaurants shown on the Uber Eats home feed for each user, balancing relevance, delivery time, ratings, and business objectives.
