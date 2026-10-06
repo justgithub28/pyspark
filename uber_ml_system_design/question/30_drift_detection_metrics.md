@@ -1,0 +1,3 @@
+- Different types of drift
+- Metrics to monitor drift and its ranges
+- How to set up monitoring when we have mix of realtime and batch features.
